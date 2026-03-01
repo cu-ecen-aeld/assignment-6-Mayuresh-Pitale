@@ -1,39 +1,28 @@
-SUMMARY = "scull kernel module"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+inherit module update-rc.d
 
-inherit module
+SUMMARY = "AESD scull kernel module"
+LICENSE = "GPL-2.0-only"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
 
-# Use the HTTPS URL for your Assignment 7 repo
+# Pointing to YOUR repository
 SRC_URI = "git://github.com/cu-ecen-aeld/assignment-7-Mayuresh-Pitale.git;protocol=https;branch=main \
-           file://S98lddmodules"
+           file://scull-start-stop"
 
+# AUTOREV automatically pulls your latest commit
 SRCREV = "${AUTOREV}"
+PV = "1.0+git${SRCPV}"
+
 S = "${WORKDIR}/git"
 
-# Robust configuration step
-do_configure() {
-    # Move to the source directory explicitly
-    cd ${S}
-    # Ensure the script is executable and run it using the shell
-    chmod +x sys_build_lib.sh
-    sh ./sys_build_lib.sh
-}
+# The magic line that skips do_configure
+EXTRA_OEMAKE += "-C ${STAGING_KERNEL_DIR} M=${S}/scull EXTRA_CFLAGS=-I${S}/include"
 
-# Ensure LDDINCDIR points to the root for headers
-EXTRA_OEMAKE += " -C ${STAGING_KERNEL_DIR} M=${S}/scull LDDINCDIR=${S}"
+FILES:${PN} += "${sysconfdir}/init.d/scull-start-stop"
 
-inherit update-rc.d
-INITSCRIPT_PACKAGES = "${PN}"
-INITSCRIPT_NAME:${PN} = "S98lddmodules"
+INITSCRIPT_NAME = "scull-start-stop"
+INITSCRIPT_PARAMS = "defaults 98"
 
-do_install() {
-    # Install the module using the standard module class function
-    module_do_install
-    
-    # Install the init script for startup/shutdown
+do_install:append() {
     install -d ${D}${sysconfdir}/init.d
-    install -m 0755 ${WORKDIR}/S98lddmodules ${D}${sysconfdir}/init.d/
+    install -m 0755 ${WORKDIR}/scull-start-stop ${D}${sysconfdir}/init.d/scull-start-stop
 }
-
-FILES:${PN} += "${sysconfdir}/init.d/S98lddmodules"

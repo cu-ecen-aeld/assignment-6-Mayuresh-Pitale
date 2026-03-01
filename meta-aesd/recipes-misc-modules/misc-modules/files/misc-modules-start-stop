@@ -1,0 +1,30 @@
+#!/bin/sh
+# misc-modules-start-stop
+
+case "$1" in
+    start)
+        echo "Starting misc modules (hello, faulty)..."
+        
+        # Use absolute paths to guarantee Yocto finds them
+        insmod /lib/modules/$(uname -r)/extra/hello.ko
+        insmod /lib/modules/$(uname -r)/extra/faulty.ko
+        
+        # Extract the major number and create the device node for faulty
+        major=$(awk "\$2==\"faulty\" {print \$1}" /proc/devices)
+        if [ ! -z "$major" ]; then
+            rm -f /dev/faulty
+            mknod /dev/faulty c $major 0
+            chmod 666 /dev/faulty
+        fi
+        ;;
+    stop)
+        echo "Stopping misc modules (hello, faulty)..."
+        rm -f /dev/faulty
+        rmmod faulty
+        rmmod hello
+        ;;
+    *)
+        echo "Usage: $0 {start|stop}"
+        exit 1
+esac
+exit 0

@@ -1,24 +1,27 @@
-SUMMARY = "misc-modules kernel modules"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+inherit module update-rc.d
 
-inherit module
+SUMMARY = "AESD misc kernel modules (hello, faulty)"
+LICENSE = "GPL-2.0-only"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
 
-SRC_URI = "git://github.com/cu-ecen-aeld/assignment-7-Mayuresh-Pitale.git;protocol=https;branch=main"
+# Pointing to YOUR repository
+SRC_URI = "git://github.com/cu-ecen-aeld/assignment-7-Mayuresh-Pitale.git;protocol=https;branch=main \
+           file://misc-modules-start-stop"
 
 SRCREV = "${AUTOREV}"
+PV = "1.0+git${SRCPV}"
+
 S = "${WORKDIR}/git"
 
-# Robust configuration step
-do_configure() {
-    cd ${S}
-    chmod +x sys_build_lib.sh
-    sh ./sys_build_lib.sh
-}
+# The magic line that skips do_configure
+EXTRA_OEMAKE += "-C ${STAGING_KERNEL_DIR} M=${S}/misc-modules EXTRA_CFLAGS=-I${S}/include"
 
-# Ensure LDDINCDIR points to the root for headers
-EXTRA_OEMAKE += " -C ${STAGING_KERNEL_DIR} M=${S}/misc-modules LDDINCDIR=${S}"
+FILES:${PN} += "${sysconfdir}/init.d/misc-modules-start-stop"
 
-do_install() {
-    module_do_install
+INITSCRIPT_NAME = "misc-modules-start-stop"
+INITSCRIPT_PARAMS = "defaults 97"
+
+do_install:append() {
+    install -d ${D}${sysconfdir}/init.d
+    install -m 0755 ${WORKDIR}/misc-modules-start-stop ${D}${sysconfdir}/init.d/misc-modules-start-stop
 }
